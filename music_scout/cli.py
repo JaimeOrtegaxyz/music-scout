@@ -33,6 +33,24 @@ def _setup_logging() -> None:
     )
 
 
+def _pipeline_or_auth_exit(cfg: Config, run_pipeline):
+    """Run the pipeline; on a revoked Spotify login, say so and exit 1."""
+    from spotipy.exceptions import SpotifyOauthError
+    log = logging.getLogger("music_scout")
+    try:
+        counts = run_pipeline(cfg, SpotifyClient(cfg))
+    except SpotifyOauthError as e:
+        # Lands in today's run log, where `verify` looks for it. The traceback
+        # alone only reaches launchd's stderr file, which verify doesn't read.
+        log.error("%s %s", verify_mod.AUTH_REVOKED_MARK, e)
+        console.print("[red]Spotify login expired.[/red] Run "
+                      "[bold]scout auth reset[/bold], then [bold]scout run[/bold].")
+        raise SystemExit(1)
+    # Lets verify tell a fixed login apart from one still broken later that day.
+    log.info(verify_mod.RUN_OK_MARK)
+    return counts
+
+
 @click.group()
 def cli() -> None:
     """music-scout — daily Spotify scraper from blogs + playlists."""
@@ -71,9 +89,7 @@ def run(catch_up: bool) -> None:
         console.print("[red]Not configured.[/red] Run [bold]scout init[/bold] first.")
         raise SystemExit(1)
     from .pipeline import run as run_pipeline
-    client = SpotifyClient(cfg)
-    counts = run_pipeline(cfg, client)
-    _print_summary(counts)
+    _print_summary(_pipeline_or_auth_exit(cfg, run_pipeline))
 
 
 @cli.command()
@@ -116,9 +132,7 @@ def retry() -> None:
     from .pipeline import run as run_pipeline
     # Pipeline already includes retryable tracks in its scan, so this is just
     # `run` with a friendlier name when you're explicitly hunting old misses.
-    client = SpotifyClient(cfg)
-    counts = run_pipeline(cfg, client)
-    _print_summary(counts)
+    _print_summary(_pipeline_or_auth_exit(cfg, run_pipeline))
 
 
 @cli.command()

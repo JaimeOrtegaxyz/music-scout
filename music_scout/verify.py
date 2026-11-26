@@ -55,6 +55,7 @@ class HealthReport:
     retry_backlog: int = 0
     log_error_lines: int = 0
     auth_403_in_log: bool = False
+    auth_revoked_in_log: bool = False
     rate_limited_in_log: bool = False
     launchd_loaded: bool = False
     launchd_last_exit: int | None = None
@@ -62,6 +63,12 @@ class HealthReport:
 
     def as_dict(self) -> dict:
         return asdict(self)
+
+
+# Written to the run log by `scout run` when Spotify rejects the refresh token
+# (invalid_grant), e.g. after a password change or long inactivity.
+AUTH_REVOKED_MARK = "SPOTIFY_AUTH_REVOKED"
+RUN_OK_MARK = "RUN_OK"
 
 
 def _db_signals() -> dict:
@@ -103,6 +110,7 @@ def _log_signals() -> dict:
         "ran_today": False,
         "log_error_lines": 0,
         "auth_403_in_log": False,
+        "auth_revoked_in_log": False,
         "rate_limited_in_log": False,
     }
     logfile = LOGS_DIR / f"run-{date.today().isoformat()}.log"
@@ -114,6 +122,9 @@ def _log_signals() -> dict:
     # A 403 on a write/search is the Premium / Web-API-toggle / User-Management
     # lapse Spotify's dev-mode apps hit — the classic silent auth break.
     out["auth_403_in_log"] = bool(re.search(r"\b403\b", text))
+    # Only if no run has succeeded since — signing in again and re-running
+    # the same day should clear it.
+    out["auth_revoked_in_log"] = text.rfind(AUTH_REVOKED_MARK) > text.rfind(RUN_OK_MARK)
     out["rate_limited_in_log"] = bool(
         re.search(r"cooldown|rate/request limit|rate.limit|RateLimitLockout", text, re.I)
     )
@@ -174,6 +185,7 @@ def build_report(
         retry_backlog=db["retry_backlog"],
         log_error_lines=logs["log_error_lines"],
         auth_403_in_log=logs["auth_403_in_log"],
+        auth_revoked_in_log=logs["auth_revoked_in_log"],
         rate_limited_in_log=logs["rate_limited_in_log"],
         launchd_loaded=ld["launchd_loaded"],
         launchd_last_exit=ld["launchd_last_exit"],
@@ -182,6 +194,12 @@ def build_report(
     verdict = "ok"
 
     # ---- broken: needs a human now ----
+    if r.auth_revoked_in_log:
+        r.issues.append(
+            "Spotify login expired (refresh token revoked) — nothing is being "
+            "added. Run `scout auth reset`, then `scout run` to sign in again."
+        )
+        verdict = _worse(verdict, "broken")
     if r.auth_403_in_log:
         r.issues.append(
             "Spotify returned 403 today — auth is broken. Check Premium is active, "
