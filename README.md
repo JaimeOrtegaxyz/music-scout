@@ -112,8 +112,6 @@ Issues and PRs welcome. See [CONTRIBUTING](.github/CONTRIBUTING.md).
 MIT. It's a playlist filler, take it.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="psych-music-icon-white.svg">
-    <img src="psych-music-icon-black.svg" alt="" width="140">
-  </picture>
+  <img src="psych-music-icon-black.svg#gh-light-mode-only" alt="" width="140">
+  <img src="psych-music-icon-white.svg#gh-dark-mode-only" alt="" width="140">
 </p>
