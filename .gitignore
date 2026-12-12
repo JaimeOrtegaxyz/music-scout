@@ -9,7 +9,16 @@ data/cache/
 data/logs/
 data/.spotipy-cache
 .env
-.env.local
+.env.*
+!.env.example
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+*.pem
+*.key
+.pypirc
+.netrc
 
 # --- python ---
 __pycache__/

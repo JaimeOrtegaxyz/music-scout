@@ -29,6 +29,8 @@ path = "music_scout/__init__.py"
 # Anthropic API. Without it (and without the `claude` CLI), feeds fall back to
 # the generic parser. Never needed on the daily run.
 ai = ["anthropic>=0.40"]
+# `pip install -e ".[dev]"` for running the tests.
+dev = ["pytest>=8"]
 
 [project.scripts]
 scout = "music_scout.cli:cli"

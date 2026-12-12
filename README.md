@@ -103,6 +103,10 @@ To update: `git pull`, then `./install.sh` again. It's safe to re-run.
 
 To remove: `scout schedule uninstall` (removes the scheduled jobs), then `rm ~/.local/bin/scout`, `rm -rf .venv` and `rm -rf ~/Library/Application\ Support/music-scout ~/Library/Logs/music-scout`.
 
+## Contributing
+
+Issues and PRs welcome. See [CONTRIBUTING](.github/CONTRIBUTING.md).
+
 ## License
 
 MIT. It's a playlist filler, take it.
